@@ -1,0 +1,24 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"ProductionPlace": "Plot A - smallholder", "Area": 1.5},
+      "geometry": {"type": "Point", "coordinates": [-5.521834, 6.812477]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"ProductionPlace": "Plot B - cocoa farm"},
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-5.530000, 6.820000],
+          [-5.528000, 6.820000],
+          [-5.528000, 6.822000],
+          [-5.530000, 6.822000],
+          [-5.530000, 6.820000]
+        ]]
+      }
+    }
+  ]
+}

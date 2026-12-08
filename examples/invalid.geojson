@@ -1,0 +1,52 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"ProductionPlace": "Swapped lat/lon", "Area": 2},
+      "geometry": {"type": "Point", "coordinates": [6.812477, -95.521834]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"ProductionPlace": "Low precision"},
+      "geometry": {"type": "Point", "coordinates": [-5.52, 6.81]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"ProductionPlace": "Big plot as point", "Area": 12.5},
+      "geometry": {"type": "Point", "coordinates": [-5.540000, 6.830000]}
+    },
+    {
+      "type": "Feature",
+      "properties": {"ProductionPlace": "Open ring"},
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-5.530000, 6.820000],
+          [-5.528000, 6.820000],
+          [-5.528000, 6.822000],
+          [-5.530000, 6.822000]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {"ProductionPlace": "Bow-tie"},
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-5.530000, 6.820000],
+          [-5.528000, 6.822000],
+          [-5.528000, 6.820000],
+          [-5.530000, 6.822000],
+          [-5.530000, 6.820000]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {"ProductionPlace": "Wrong type"},
+      "geometry": {"type": "LineString", "coordinates": [[-5.530000, 6.820000], [-5.528000, 6.822000]]}
+    }
+  ]
+}

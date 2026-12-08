@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eudr-geojson-check"
+version = "0.1.0"
+description = "Validate EUDR plot geolocation GeoJSON files before uploading them to TRACES."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.9"
+authors = [{ name = "Radu Cubanu" }]
+keywords = ["eudr", "geojson", "traces", "deforestation", "compliance", "due-diligence"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Topic :: Scientific/Engineering :: GIS",
+  "Intended Audience :: Developers",
+]
+dependencies = []
+
+[project.scripts]
+eudr-check = "eudr_geojson_check.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Rhaduxu/eudr-geojson-check"
+Issues = "https://github.com/Rhaduxu/eudr-geojson-check/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
