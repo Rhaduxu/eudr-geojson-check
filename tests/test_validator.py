@@ -101,13 +101,47 @@ class TestRules(unittest.TestCase):
                '"geometry":{"type":"MultiPolygon","coordinates":[[' + SQUARE_TEXT + ']]}}]}')
         self.assertTrue(validate_text(txt).ok)
 
-    def test_hole_reduces_area(self):
+    def test_hole_is_an_error_and_reduces_area(self):
         hole = ("[[-5.529500,6.820500],[-5.529500,6.821500],[-5.528500,6.821500],"
                 "[-5.528500,6.820500],[-5.529500,6.820500]]")
         r_full = validate_text(square_text(SQUARE_TEXT))
         r_hole = validate_text(square_text(SQUARE_TEXT + "," + hole))
-        self.assertTrue(r_hole.ok)
+        self.assertEqual({i.code for i in r_hole.errors}, {"E014"})
         self.assertLess(r_hole.total_area_ha, r_full.total_area_ha)
+
+
+def point_text(props):
+    return ('{"type":"FeatureCollection","features":[{"type":"Feature","properties":' + props +
+            ',"geometry":{"type":"Point","coordinates":[10.123456,20.123456]}}]}')
+
+
+class TestProperties(unittest.TestCase):
+    def test_quoted_area(self):
+        self.assertIn("E015", codes(validate_text(point_text('{"Area":"3"}'))))
+        self.assertTrue(validate_text(point_text('{"Area":3}')).ok)
+
+    def test_producer_country(self):
+        for bad in ('"Ghana"', '"gh"', '"ZZ"', '""', "5"):
+            r = validate_text(point_text('{"Area":1,"ProducerCountry":' + bad + "}"))
+            self.assertIn("E016", codes(r), bad)
+        for good in ('"GH"', '"CI"', '"XK"', "null"):
+            self.assertTrue(validate_text(point_text('{"Area":1,"ProducerCountry":' + good + "}")).ok, good)
+
+    def test_property_case(self):
+        self.assertIn("W007", codes(validate_text(point_text('{"Area":1,"productionplace":"A"}'))))
+        self.assertNotIn("W007", codes(validate_text(point_text('{"Area":1,"FarmerID":"A"}'))))
+
+    def test_fix_properties(self):
+        data, changes = fix_data(parse_text(point_text('{"area":"3.50","productionplace":"A","x":1}')))
+        self.assertEqual(len(changes), 3)
+        self.assertEqual(list(data["features"][0]["properties"]), ["Area", "ProductionPlace", "x"])
+        self.assertIn('"Area": 3.50', dumps(data))
+        self.assertTrue(validate_text(dumps(data)).ok)
+
+    def test_fix_leaves_ambiguous_values(self):
+        for props in ('{"Area":"3,5"}', '{"Area":"3 ha"}', '{"Area":1,"area":2}'):
+            _, changes = fix_data(parse_text(point_text(props)))
+            self.assertEqual(changes, [], props)
 
 
 class TestGeometry(unittest.TestCase):

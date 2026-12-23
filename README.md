@@ -67,15 +67,19 @@ In CI (GitHub Actions):
 | E011 | error | Ring self-intersects |
 | E012 | error | Point declares `Area` above 4 ha (a polygon is required, except cattle) |
 | E013 | error | Empty FeatureCollection |
+| E014 | error | Polygon has a hole (inner ring), which TRACES does not support |
+| E015 | error | `Area` is not a number (TRACES reads `"3"` as 0) |
+| E016 | error | `ProducerCountry` is not an ISO 3166-1 two-letter code |
 | W001 | warning | Latitude and longitude look swapped |
 | W002 | warning | Consecutive duplicate positions after rounding to 6 decimals |
 | W003 | warning | Point without `Area` (TRACES assumes 4 ha) |
 | W004 | warning | Same geometry appears twice in the file |
 | W005 | warning | File above the reported 25 MB DDS limit |
 | W006 | warning | Very large ring, self-intersection check skipped |
+| W007 | warning | Property name in the wrong letter case, such as `productionplace` (TRACES ignores it) |
 | I001 | info | Approximate polygon area in hectares |
 
-`--fix` only makes lossless repairs: it closes open rings and removes consecutive duplicate positions. It never invents coordinates or precision.
+`--fix` only makes lossless repairs: it closes open rings, removes consecutive duplicate positions, corrects the letter case of TRACES property names and turns a quoted `Area` such as `"3"` into a number. It does not remove holes, because that would change the plot. It never invents coordinates or precision.
 
 ## What it does not do
 
@@ -83,7 +87,7 @@ It does not check deforestation after 31 December 2020, legality, or whether the
 
 ## Sources
 
-- EUDR GeoJSON File Description, TRACES NT help (European Commission)
+- [EUDR GeoJSON File Description](https://eudr.webcloud.ec.europa.eu/tracesnt/help/eudr-documentation/operator/geojson-description.html), TRACES NT help (European Commission)
 - Regulation (EU) 2023/1115, Article 2(28) and Article 9 (geolocation, 6 decimal digits, polygons above 4 ha)
 - Regulation (EU) 2025/2650 (application from 30 December 2026; 30 June 2027 for micro and small operators)
 
