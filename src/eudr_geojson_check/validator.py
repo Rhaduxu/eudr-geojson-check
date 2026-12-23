@@ -16,12 +16,16 @@ Rules implemented (see README for sources):
   E011 polygon ring self-intersects
   E012 point declares an Area above 4 ha (a polygon is required)
   E013 empty FeatureCollection
+  E014 polygon has a hole (inner ring)
+  E015 Area is not a number (TRACES reads "3" as 0)
+  E016 ProducerCountry is not an ISO 3166-1 alpha-2 code
   W001 latitude/longitude look swapped
   W002 consecutive duplicate positions after rounding to 6 decimals
   W003 point without Area property (TRACES defaults to 4 ha)
   W004 duplicate geometry in file
   W005 file larger than the reported 25 MB DDS limit
   W006 ring too large for self-intersection check (skipped)
+  W007 property name differs from a TRACES name only by letter case (TRACES ignores it)
   I001 polygon area summary
 """
 
@@ -29,6 +33,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from dataclasses import dataclass, field, asdict
 from decimal import Decimal
 from typing import Any, Iterable
@@ -39,6 +44,20 @@ POINT_MAX_HA = Decimal("4")
 SIZE_LIMIT_BYTES = 25 * 1024 * 1024
 EARTH_RADIUS_M = 6378137.0
 SELF_INTERSECTION_MAX_VERTICES = 3000
+TRACES_PROPERTIES = ("ProducerName", "ProducerCountry", "ProductionPlace", "Area")
+_TRACES_BY_LOWER = {name.lower(): name for name in TRACES_PROPERTIES}
+_PLAIN_NUMBER = re.compile(r"(0|[1-9][0-9]*)(\.[0-9]+)?")
+# ISO 3166-1 alpha-2, plus XK (Kosovo), the user-assigned code the EU uses.
+COUNTRY_CODES = frozenset("""
+AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ
+CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR
+GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP
+KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT
+MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW
+SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ
+UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW
+XK
+""".split())
 
 
 @dataclass
@@ -226,6 +245,10 @@ def _check_polygon(ctx: _Ctx, coords: Any, path: str) -> float:
     if not isinstance(coords, list) or not coords:
         ctx.add("E005", "error", "Polygon must contain at least one ring.", path)
         return 0.0
+    if len(coords) > 1:
+        ctx.add("E014", "error",
+                f"Polygon has {len(coords) - 1} hole(s) (inner rings). TRACES does not support holes; "
+                "split the plot into polygons without holes.", path)
     area = 0.0
     for r, ring in enumerate(coords):
         pts = _check_ring(ctx, ring, f"{path}[{r}]")
@@ -235,6 +258,32 @@ def _check_polygon(ctx: _Ctx, coords: Any, path: str) -> float:
         area += a if r == 0 else -a  # holes subtract
     ctx.report.polygons += 1
     return max(area, 0.0) / 10_000.0
+
+
+def _misspelled_properties(props: dict) -> dict[str, str]:
+    """Map wrongly cased property names to the TRACES spelling, when that one is absent."""
+    found: dict[str, str] = {}
+    for key in props:
+        right = _TRACES_BY_LOWER.get(key.lower())
+        if right and right != key and right not in props and right not in found.values():
+            found[key] = right
+    return found
+
+
+def _check_properties(ctx: _Ctx, props: dict, path: str) -> None:
+    for key, right in _misspelled_properties(props).items():
+        ctx.add("W007", "warning",
+                f"Property '{key}' is ignored by TRACES: names are case-sensitive, use '{right}'.", path)
+    area = props.get("Area")
+    if area is not None and not _is_number(area):
+        ctx.add("E015", "error",
+                f"Area must be a number, got {json.dumps(area, default=str, ensure_ascii=False)}. "
+                'TRACES reads a quoted value such as "3" as 0.', f"{path}.Area")
+    country = props.get("ProducerCountry")
+    if country is not None and (not isinstance(country, str) or country not in COUNTRY_CODES):
+        ctx.add("E016", "error",
+                f"ProducerCountry {json.dumps(country, default=str, ensure_ascii=False)} is not a two-letter "
+                "ISO 3166-1 code in capitals (for example BR, CM, CI).", f"{path}.ProducerCountry")
 
 
 def _check_geometry(ctx: _Ctx, geom: Any, props: dict, path: str) -> None:
@@ -298,6 +347,8 @@ def validate_data(data: Any, source: str = "<data>") -> Report:
             ctx.add("E003", "error", "Item is not a GeoJSON Feature.", path)
             continue
         props = feat.get("properties") or {}
+        if isinstance(props, dict):
+            _check_properties(ctx, props, f"{path}.properties")
         _check_geometry(ctx, feat.get("geometry"), props, f"{path}.geometry")
     return report
 
@@ -340,7 +391,10 @@ def _fix_ring(ring: list) -> list:
 
 
 def fix_data(data: Any) -> tuple[Any, list[str]]:
-    """Apply only safe, lossless repairs: close open rings, drop consecutive duplicates.
+    """Apply only safe, lossless repairs.
+
+    Closes open rings, drops consecutive duplicates, corrects the letter case of TRACES
+    property names and turns a quoted plain number in Area into a number.
 
     It never invents coordinates or precision. Returns (fixed_data, changes).
     """
@@ -348,6 +402,16 @@ def fix_data(data: Any) -> tuple[Any, list[str]]:
     if not isinstance(data, dict):
         return data, changes
     for i, feat in enumerate(data.get("features") or []):
+        props = (feat or {}).get("properties")
+        if isinstance(props, dict):
+            renames = _misspelled_properties(props)
+            if renames:
+                feat["properties"] = props = {renames.get(k, k): v for k, v in props.items()}
+                changes += [f"features[{i}]: property {a} renamed to {b}" for a, b in renames.items()]
+            area = props.get("Area")
+            if isinstance(area, str) and _PLAIN_NUMBER.fullmatch(area.strip()):
+                props["Area"] = Decimal(area.strip())
+                changes.append(f'features[{i}]: Area "{area}" turned into a number')
         geom = (feat or {}).get("geometry") or {}
         gtype, coords = geom.get("type"), geom.get("coordinates")
         polys = [coords] if gtype == "Polygon" else coords if gtype == "MultiPolygon" else []

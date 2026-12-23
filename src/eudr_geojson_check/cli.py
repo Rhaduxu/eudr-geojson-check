@@ -24,7 +24,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--format", choices=["text", "json"], default="text", help="output format")
     ap.add_argument("--quiet", action="store_true", help="hide info messages")
     ap.add_argument("--strict", action="store_true", help="treat warnings as errors (exit code 1)")
-    ap.add_argument("--fix", metavar="OUT", help="write a repaired copy (closes rings, removes duplicates); one input file only")
+    ap.add_argument("--fix", metavar="OUT", help="write a repaired copy (closes rings, removes duplicates, corrects property names and quoted Area); one input file only")
     ap.add_argument("--no-color", action="store_true", help="disable colored output")
     ap.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     args = ap.parse_args(argv)
