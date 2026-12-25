@@ -115,6 +115,21 @@ def point_text(props):
             ',"geometry":{"type":"Point","coordinates":[10.123456,20.123456]}}]}')
 
 
+class TestMalformedFiles(unittest.TestCase):
+    def test_one_bad_file_does_not_stop_the_others(self):
+        from eudr_geojson_check.validator import iter_reports
+        with tempfile.TemporaryDirectory() as d:
+            bad = {"deep": b"[" * 200000, "digits": b'{"a":' + b"9" * 5000 + b"}", "bytes": b"\xff\xfe\x00"}
+            paths = []
+            for name, content in bad.items():
+                p = Path(d) / name
+                p.write_bytes(content)
+                paths.append(str(p))
+            reports = list(iter_reports(paths + [str(EX / "valid.geojson")]))
+        self.assertTrue(all(not r.ok for r in reports[:3]))
+        self.assertTrue(reports[3].ok)
+
+
 class TestProperties(unittest.TestCase):
     def test_quoted_area(self):
         self.assertIn("E015", codes(validate_text(point_text('{"Area":"3"}'))))

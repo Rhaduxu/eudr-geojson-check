@@ -365,6 +365,12 @@ def validate_text(text: str, source: str = "<text>") -> Report:
         report = Report(source=source)
         report.issues.append(Issue("E001", "error", f"Invalid JSON: {exc.msg} (line {exc.lineno}, col {exc.colno})."))
         return report
+    except (ValueError, RecursionError) as exc:
+        # A number with thousands of digits, or lists nested thousands of levels deep.
+        reason = "is nested too deeply" if isinstance(exc, RecursionError) else "contains a number that is too long"
+        report = Report(source=source)
+        report.issues.append(Issue("E001", "error", f"Invalid JSON: the file {reason}."))
+        return report
     report = validate_data(data, source)
     size = len(text.encode("utf-8"))
     if size > SIZE_LIMIT_BYTES:
@@ -451,7 +457,7 @@ def iter_reports(paths: Iterable[str]) -> Iterable[Report]:
     for p in paths:
         try:
             yield validate_file(p)
-        except OSError as exc:
+        except (OSError, UnicodeDecodeError) as exc:
             r = Report(source=p)
             r.issues.append(Issue("E001", "error", f"Cannot read file: {exc}"))
             yield r
