@@ -32,8 +32,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.fix:
         if len(args.files) != 1:
             ap.error("--fix works with exactly one input file")
-        with open(args.files[0], encoding="utf-8-sig") as fh:
-            data = parse_text(fh.read())
+        try:
+            with open(args.files[0], encoding="utf-8-sig") as fh:
+                data = parse_text(fh.read())
+        except (OSError, ValueError, RecursionError) as exc:
+            print(f"Cannot fix {args.files[0]}: {exc}", file=sys.stderr)
+            return 1
         fixed, changes = fix_data(data)
         with open(args.fix, "w", encoding="utf-8") as fh:
             fh.write(dumps(fixed))

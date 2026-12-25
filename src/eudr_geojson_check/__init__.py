@@ -1,6 +1,6 @@
 """eudr-geojson-check: validate EUDR plot geolocation files before TRACES upload."""
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 from .validator import (  # noqa: E402
     Issue,
