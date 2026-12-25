@@ -18,8 +18,6 @@ FAIL examples/invalid.geojson: 6 feature(s), 3 point(s), 2 polygon(s), 7 error(s
 ## Install
 
 ```bash
-pip install eudr-geojson-check          # once published on PyPI
-# or from source
 pip install git+https://github.com/Rhaduxu/eudr-geojson-check
 ```
 
@@ -46,7 +44,7 @@ for issue in report.errors:
 In CI (GitHub Actions):
 
 ```yaml
-- run: pip install eudr-geojson-check
+- run: pip install git+https://github.com/Rhaduxu/eudr-geojson-check
 - run: eudr-check data/*.geojson --strict
 ```
 
