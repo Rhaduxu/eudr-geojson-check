@@ -18,7 +18,7 @@ FAIL examples/invalid.geojson: 6 feature(s), 3 point(s), 2 polygon(s), 7 error(s
 ## Install
 
 ```bash
-pip install git+https://github.com/Rhaduxu/eudr-geojson-check@v0.2.1
+pip install git+https://github.com/Rhaduxu/eudr-geojson-check
 ```
 
 ## Use
@@ -44,7 +44,7 @@ for issue in report.errors:
 In CI (GitHub Actions):
 
 ```yaml
-- run: pip install git+https://github.com/Rhaduxu/eudr-geojson-check@v0.2.1
+- run: pip install git+https://github.com/Rhaduxu/eudr-geojson-check
 - run: eudr-check data/*.geojson --strict
 ```
 
